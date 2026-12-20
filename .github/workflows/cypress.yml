@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: myaac
@@ -22,13 +22,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-versions: [ '8.1', '8.2', '8.3', '8.4', '8.5' ]
+        php-versions: [ '8.3', '8.4', '8.5', '8.6' ]
         ots: ['tfs-1.4', 'canary-3.1.2'] # TODO: add 'tfs-master' (actually doesn't work cause AAC doesn't support reading .env configuration)
     name: Cypress (PHP ${{ matrix.php-versions }}, ${{ matrix.ots }})
     steps:
         - name: 📌 MySQL Start & init & show db
           run: |
-            sudo /etc/init.d/mysql start
+            sudo service mysql start
             mysql -e 'CREATE DATABASE myaac;' -uroot -proot
             mysql -e "SHOW DATABASES" -uroot -proot
 
@@ -114,6 +114,7 @@ jobs:
           with:
             php-version: ${{ matrix.php-versions }}
             extensions: mbstring, dom, fileinfo, mysql, json, xml, pdo, pdo_mysql
+            coverage: none
 
         - name: Get composer cache directory
           id: composer-cache
@@ -152,6 +153,22 @@ jobs:
             name: cypress-videos-${{ matrix.php-versions }}-${{ matrix.ots }}
             path: cypress/videos
             if-no-files-found: ignore
+
+        - name: Scan PHP log for warnings
+          if: always()
+          run: |
+            LABEL="PHP ${{ matrix.php-versions }} / ${{ matrix.ots }}"
+            PATTERN="PHP (Warning|Notice|Deprecated|Fatal error|Parse error)"
+            if [ -f php.log ] && grep -qiE "$PATTERN" php.log; then
+              echo "::group::[$LABEL] PHP warnings found in php.log"
+              grep -iE "$PATTERN" php.log | sort | uniq -c | sort -rn
+              echo "::endgroup::"
+              grep -iE "PHP Warning" php.log | sort -u | while read -r line; do
+                echo "::warning title=PHP Warning [$LABEL]::$line"
+              done
+            else
+              echo "[$LABEL] No PHP warnings found in php.log"
+            fi
 
         - name: Upload PHP Logs
           uses: actions/upload-artifact@v7

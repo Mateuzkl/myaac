@@ -14,7 +14,7 @@ require __DIR__ . '/base.php';
 
 if(!$logged) {
 	$errors[] = "You are not logged in. You can't change nick.";
-	$twig->display('error_box.html.twig', array('errors' => $errors));
+	$twig->display('error_box.html.twig', ['errors' => $errors]);
 	$twig->display('guilds.back_button.html.twig');
 	return;
 }
@@ -24,24 +24,22 @@ $new_nick = isset($_POST['nick']) ? stripslashes($_POST['nick']) : null;
 $guild_name = isset($_REQUEST['guild']) ? urldecode($_REQUEST['guild']) : null;
 
 if(!$name) {
-	$errors[] = 'Please enter new name.';
+	$errors[] = 'Please enter character name.';
 }
 
-if(!$new_nick) {
-	$errors[] = 'Please enter new nick.';
+if(!Validator::guildName($guild_name)) {
+	$errors[] = Validator::getLastError();
 }
 
-if(empty($errors))
-{
+if(empty($errors)) {
 	$guild = new OTS_Guild();
 	$guild->find($guild_name);
 	if(!$guild->isLoaded())
-		$errors[] = 'Guild with name <b>' . $guild_name . "</b> doesn't exist.";
+		$errors[] = 'Guild with name <b>' . escapeHtml($guild_name) . "</b> doesn't exist.";
 }
 
-if(!empty($errors))
-{
-	$twig->display('error_box.html.twig', array('errors' => $errors));
+if(!empty($errors)) {
+	$twig->display('error_box.html.twig', ['errors' => $errors]);
 	$twig->display('guilds.back_button.html.twig');
 	return;
 }
@@ -50,12 +48,13 @@ $player = new OTS_Player();
 $player->find($name);
 $player_from_account = false;
 
-if(!Validator::guildNick($new_nick)) {
+// Only validate nickname if it's not empty (empty means removal)
+if(!empty($new_nick) && !Validator::guildNick($new_nick)) {
 	$errors[] = Validator::getLastError();
 }
 
 if(!$player->isLoaded()) {
-	$errors[] = 'Unknow error occured. Player cannot be loaded';
+	$errors[] = 'Unknown error occurred. Player cannot be loaded';
 }
 
 $account_players = $account_logged->getPlayersList();
@@ -65,6 +64,7 @@ if(!count($account_players)) {
 
 if(empty($errors)) {
 	foreach($account_players as $acc_player) {
+		/** @var OTS_Player $acc_player */
 		if($acc_player->getId() == $player->getId())
 			$player_from_account = true;
 	}
@@ -73,22 +73,35 @@ if(empty($errors)) {
 		$errors[] = 'This player is not from your account.';
 	}
 
+	// Check if player is actually in the guild
+	if(!$player->getRank()->isLoaded()) {
+		$errors[] = 'This player is not a member of any guild.';
+	}
+	else if($player->getRank()->getGuild()->getId() != $guild->getId()) {
+		$errors[] = 'This player is not a member of this guild.';
+	}
+
 	if(empty($errors))
 	{
 		$player->setGuildNick($new_nick);
-		$twig->display('success.html.twig', array(
+
+		$description = empty($new_nick)
+			? 'Guild nick of player <b>'.$player->getName().'</b> has been removed.'
+			: 'Guild nick of player <b>'.$player->getName().'</b> changed to <b>' . escapeHtml($new_nick) . '</b>.';
+
+		$twig->display('success.html.twig', [
 			'title' => 'Nick Changed',
-			'description' => 'Guild nick of player <b>'.$player->getName().'</b> changed to <b>'.htmlentities($new_nick).'</b>.',
+			'description' => $description,
 			'custom_buttons' => ''
-		));
+		]);
 	}
 }
 
 if(!empty($errors)) {
-	$twig->display('error_box.html.twig', array('errors' => $errors));
+	$twig->display('error_box.html.twig', ['errors' => $errors]);
 }
 
-$twig->display('guilds.back_button.html.twig', array(
+$twig->display('guilds.back_button.html.twig', [
 	'new_line' => true,
 	'action' => getLink('guilds') . '/' . $guild->getName()
-));
+]);

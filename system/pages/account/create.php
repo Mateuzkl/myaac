@@ -164,8 +164,9 @@ if($save)
 		$character_sex = isset($_POST['sex']) ? (int)$_POST['sex'] : null;
 		$character_vocation = isset($_POST['vocation']) ? (int)$_POST['vocation'] : null;
 		$character_town = isset($_POST['town']) ? (int)$_POST['town'] : null;
+		$character_world = isset($_POST['world']) && $_POST['world'] !== '' ? (int)$_POST['world'] : null;
 
-		$createCharacter->check($character_name, $character_sex, $character_vocation, $character_town, $errors);
+		$createCharacter->check($character_name, $character_sex, $character_vocation, $character_town, $errors, $character_world);
 	}
 
 	if(empty($errors))
@@ -192,6 +193,12 @@ if($save)
 
 		$new_account->setPassword(encrypt($password));
 		$new_account->setEMail($email);
+
+		$settingAccountPremiumDays = setting('core.account_premium_days');
+		if($settingAccountPremiumDays && $settingAccountPremiumDays > 0) {
+			$new_account->setPremDays($settingAccountPremiumDays);
+		}
+
 		$new_account->save();
 
 		$hooks->trigger(HOOK_ACCOUNT_CREATE_AFTER_SAVED, ['account' => $new_account]);
@@ -204,22 +211,6 @@ if($save)
 
 		if(setting('core.account_country')) {
 			$new_account->setCustomField('country', $country);
-		}
-
-		$settingAccountPremiumDays = setting('core.account_premium_days');
-		if($settingAccountPremiumDays && $settingAccountPremiumDays > 0) {
-			if($db->hasColumn('accounts', 'premend')) { // othire
-				$new_account->setCustomField('premend', time() + $settingAccountPremiumDays * 86400);
-			}
-			else { // rest
-				if ($db->hasColumn('accounts', 'premium_ends_at')) { // TFS 1.4+
-					$new_account->setCustomField('premium_ends_at', time() + $settingAccountPremiumDays * (60 * 60 * 24));
-				}
-				else {
-					$new_account->setCustomField('premdays', $settingAccountPremiumDays);
-					$new_account->setCustomField('lastday', time());
-				}
-			}
 		}
 
 		$accountDefaultPremiumPoints = setting('core.account_premium_points');
@@ -334,7 +325,7 @@ if($save)
 
 		if(setting('core.account_create_character_create')) {
 			// character creation
-			$character_created = $createCharacter->doCreate($character_name, $character_sex, $character_vocation, $character_town, $new_account, $errors);
+			$character_created = $createCharacter->doCreate($character_name, $character_sex, $character_vocation, $character_town, $new_account, $errors, $character_world);
 			if (!$character_created) {
 				error('There was an error creating your character. Please create your character later in account management page.');
 				error(implode(' ', $errors));
@@ -393,7 +384,8 @@ if($save && setting('core.account_create_character_create')) {
 		'name' => $character_name,
 		'sex' => $character_sex,
 		'vocation' => $character_vocation,
-		'town' => $character_town
+		'town' => $character_town,
+		'world' => $character_world ?? null
 	));
 }
 

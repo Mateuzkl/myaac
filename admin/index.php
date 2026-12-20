@@ -52,7 +52,7 @@ else {
 	// include our page
 	$file = __DIR__ . '/pages/' . $page . '.php';
 	if(!@file_exists($file)) {
-		if (str_contains($page, 'plugins/') && preg_match('/^[A-z0-9.\/\-]+$/', $page) && !str_contains($page, '..')) {
+		if (str_contains($page, 'plugins/') && preg_match('/^[A-z0-9.\/\-]+$/', $page) && !str_contains($page, '..') && is_sub_dir(BASE . $page, BASE . 'plugins/')) {
 			$file = BASE . $page;
 		}
 		else {
@@ -71,5 +71,6 @@ $content .= ob_get_contents();
 ob_end_clean();
 
 // template
+$title_full =  (isset($title) ? $title . ' - ' : '') . $config['lua']['serverName'];
 $template_path = 'template/';
 require __DIR__ . '/' . $template_path . 'template.php';

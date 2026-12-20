@@ -1,4 +1,4 @@
-Please choose a name{% if config.character_samples|length > 1 %}, vocation{% endif %}
+Please choose a name{% if multiworld_enabled() %}, world{% endif %}{% if config.character_samples|length > 1 %}, vocation{% endif %}
 {% if config.character_towns|length > 1 %}, town{% endif %}
  and sex for your character. <br/>
 In any case the name must not violate the naming conventions stated in the <a href="?subtopic=rules" target="_blank" >{{ config.lua.serverName }} Rules</a>, or your character might get deleted or name locked.
@@ -46,7 +46,7 @@ In any case the name must not violate the naming conventions stated in the <a hr
 											</tr>
 											<tr class="Odd">
 												<td>
-													<input form="form" name="name" id="character_name" value="{{ name }}" size="{{ setting('core.create_character_name_max_length') }}" maxlength="{{ setting('core.create_character_name_max_length') }}" >
+													<input type="text" form="form" name="name" id="character_name" value="{{ name }}" size="{{ setting('core.create_character_name_max_length') }}" maxlength="{{ setting('core.create_character_name_max_length') }}" >
 													<img id="character_indicator" src="images/global/general/{% if not save or errors.name is defined %}n{% endif %}ok.gif" />
 													<br/>
 													<span style="font-size: 10px">
@@ -124,6 +124,29 @@ In any case the name must not violate the naming conventions stated in the <a hr
 							{% endif %}
 
 							{{ hook('HOOK_ACCOUNT_CREATE_CHARACTER_AFTER_TOWNS') }}
+
+							{% if multiworld_enabled() %}
+							<td>
+								<table class="TableContent" width="100%">
+									<tr class="Odd" valign="top">
+										<td width="160"><br/><b>Select your world:</b></td>
+										<td>
+											<table class="TableContent" width="100%">
+												{% for w in multiworld_worlds() %}
+												<tr>
+													<td>
+														<input form="form" type="radio" name="world" id="world{{ w.id }}" value="{{ w.id }}"
+														{% if world is defined and world is not null and world == w.id %} checked="checked"{% endif %}>
+														<label for="world{{ w.id }}">{{ w.name }}</label>
+													</td>
+												</tr>
+												{% endfor %}
+											</table>
+										</td>
+									</tr>
+								</table>
+							</td>
+							{% endif %}
 
 						</tr>
 					</table>

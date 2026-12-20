@@ -39,7 +39,7 @@
 										<span{% if errors.email is defined %} class="red"{% endif %}>Email Address:</span>
 									</td>
 									<td>
-										<input type="text" name="email" id="email" size="30" maxlength="50" value="{{ email }}" />
+										<input type="email" name="email" id="email" size="30" maxlength="50" value="{{ email }}" />
 										<img id="email_indicator" src="images/global/general/{% if not save or errors.email is defined %}n{% endif %}ok.gif" style="display: none;" />
 									</td>
 								</tr>
@@ -128,7 +128,7 @@
 										<span{% if errors.name is defined %} class="red"{% endif %}>Character Name:</span>
 									</td>
 									<td>
-										<input id="character_name" name="name" size="{{ setting('core.create_character_name_max_length') }}" maxlength="{{ setting('core.create_character_name_max_length') }}" value="{{ name }}"/>
+										<input type="text" id="character_name" name="name" size="{{ setting('core.create_character_name_max_length') }}" maxlength="{{ setting('core.create_character_name_max_length') }}" value="{{ name }}"/>
 										<img id="character_indicator" src="images/global/general/{% if not save or errors.name is defined %}n{% endif %}ok.gif" style="display: none;" />
 										<br>
 									</td>
@@ -235,6 +235,24 @@
 								{% endif %}
 
 								{{ hook('HOOK_ACCOUNT_CREATE_AFTER_TOWNS') }}
+
+								{% if multiworld_enabled() %}
+								<tr>
+									<td class="LabelV" style="width: 150px">
+										<span{% if errors.world is defined %} class="red"{% endif %}>Select your world:</span>
+									</td>
+									<td>
+										{% for w in multiworld_worlds() %}
+											<span style="margin-right:15px;" class="OptionContainer">
+												<input type="radio" name="world" id="world{{ w.id }}" value="{{ w.id }}"
+														{% if world is defined and world is not null and world == w.id %} checked="checked"{% endif %}>
+												<label for="world{{ w.id }}">{{ w.name }}</label>
+											</span>
+										{% endfor %}
+										<span class="FormFieldError">{% if errors.world is defined %}{{ errors.world }}{% endif %}</span>
+									</td>
+								</tr>
+								{% endif %}
 
 								</tbody>
 							</table>

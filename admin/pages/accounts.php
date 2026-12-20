@@ -106,7 +106,7 @@ else if (isset($_REQUEST['search'])) {
 				$name = $_POST['name'];
 
 				$account_db->find($name);
-				if ($account_db->isLoaded() && $account->getName() != $name)
+				if ($account_db->isLoaded() && strtolower($account->getName()) != strtolower($name))
 					echo_error('This name is already used. Please choose another name!');
 			}
 
@@ -119,9 +119,14 @@ else if (isset($_REQUEST['search'])) {
 				$group = $_POST['group'];
 			}
 
-			$password = ((!empty($_POST["pass"]) ? $_POST['pass'] : null));
-			if (!Validator::password($password)) {
-				$errors['password'] = Validator::getLastError();
+			$change_password = isset($_POST['c_pass']) && $_POST['c_pass'] === 'true';
+			$password = null;
+
+			if ($change_password) {
+				$password = isset($_POST['pass']) ? trim($_POST['pass']) : '';
+				if (!Validator::password($password)) {
+					echo_error(Validator::getLastError());
+				}
 			}
 
 			//secret
@@ -132,8 +137,14 @@ else if (isset($_REQUEST['search'])) {
 			//key
 			$key = $_POST['key'];
 			$email = $_POST['email'];
-			if (!Validator::email($email))
-				$errors['email'] = Validator::getLastError();
+			if (!Validator::email($email)) {
+				echo_error(Validator::getLastError());
+			}
+
+			$emailUsed = AccountModel::where('email', $email)->where('id', '!=', $account->getId())->first();
+			if ($emailUsed) {
+				echo_error('This e-mail is already used. Please choose another e-mail!');
+			}
 
 			// tibia coins
 			if (HAS_ACCOUNT_COINS) {
@@ -152,8 +163,10 @@ else if (isset($_REQUEST['search'])) {
 			verify_number($p_days, 'Prem days', 11);
 
 			//prem points
-			$p_points = $_POST['p_points'];
-			verify_number($p_points, 'Prem Points', 11);
+			if ($hasPointsColumn) {
+				$p_points = $_POST['p_points'];
+				verify_number($p_points, 'Prem Points', 11);
+			}
 
 			//rl name
 			$rl_name = $_POST['rl_name'];
@@ -203,15 +216,7 @@ else if (isset($_REQUEST['search'])) {
 					$account->setCustomField(ACCOUNT_COINS_TRANSFERABLE_COLUMN, $t_coins_transferable);
 				}
 
-				$lastDay = 0;
-				if($p_days != 0 && $p_days != OTS_Account::GRATIS_PREMIUM_DAYS) {
-					$lastDay = time();
-				} else if ($lastDay != 0) {
-					$lastDay = 0;
-				}
-
 				$account->setPremDays($p_days);
-				$account->setLastLogin($lastDay);
 				if ($hasPointsColumn) {
 					$account->setCustomField('premium_points', $p_points);
 				}
@@ -226,7 +231,7 @@ else if (isset($_REQUEST['search'])) {
 				$account->setWebFlags($web_flags);
 				$account->setCustomField('web_lastlogin', $web_lastlogin);
 
-				if (isset($password)) {
+				if ($change_password) {
 					if (USE_ACCOUNT_SALT) {
 						$salt = generateRandomString(10, false, true, true);
 						$password = $salt . $password;
@@ -267,7 +272,7 @@ else if (isset($_REQUEST['search'])) {
 							<tr>
 								<th><?php echo $account_lst['id']; ?></th>
 								<td><?php echo $account_lst[$nameOrNumberColumn]; ?></a></td>
-								<td><?php echo $account_lst['email']; ?></td>
+								<td><?php echo escapeHtml($account_lst['email']); ?></td>
 								<?php if($hasTypeColumn || $hasGroupColumn): ?>
 								<td>
 									<?php if ($hasTypeColumn) {
@@ -340,12 +345,12 @@ else if (isset($_REQUEST['search'])) {
 											<input type="checkbox"
 												   name="c_pass"
 												   id="c_pass"
-												   value="false"
+												   value="true"
 												   class="form-check-input"/>
 											<label for="c_pass">Password: (check to change)</label>
 										</div>
 										<div class="input-group">
-											<input type="text" class="form-control" id="pass" name="pass" autocomplete="off" maxlength="20" value=""/>
+											<input type="text" class="form-control" id="pass" name="pass" autocomplete="new-password" maxlength="20" value=""/>
 										</div>
 									</div>
 									<div class="col-12 col-sm-12 col-lg-3">
@@ -401,8 +406,8 @@ else if (isset($_REQUEST['search'])) {
 								</div>
 								<div class="form-group row">
 									<div class="col-12 col-sm-12 col-lg-6">
-										<label for="email">Email:</label><?php echo (setting('core.mail_enabled') ? ' (<a href="' . ADMIN_URL . '?p=mailer&mail_to=' . $account->getEMail() . '">Send Mail</a>)' : ''); ?>
-										<input type="text" class="form-control" id="email" name="email" autocomplete="off" value="<?php echo $account->getEMail(); ?>"/>
+										<label for="email">Email:</label><?php echo (setting('core.mail_enabled') ? ' (<a href="' . ADMIN_URL . '?p=mailer&mail_to=' . urlencode((string)$account->getEMail()) . '">Send Mail</a>)' : ''); ?>
+										<input type="text" class="form-control" id="email" name="email" autocomplete="off" value="<?= escapeHtml($account->getEMail()); ?>"/>
 									</div>
 									<?php if (HAS_ACCOUNT_COINS): ?>
 										<div class="col-12 col-sm-12 col-lg-6">
@@ -499,7 +504,7 @@ else if (isset($_REQUEST['search'])) {
 						<div class="tab-pane fade" id="accounts-chars">
 							<div class="row">
 								<?php
-								if (isset($account) && $account->isLoaded()) {
+								if ($account->isLoaded()) {
 									$account_players = Player::where('account_id', $account->getId())->orderBy('id')->get();
 									if (isset($account_players)) { ?>
 										<table class="table table-striped table-condensed table-responsive d-md-table">

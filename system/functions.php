@@ -17,8 +17,10 @@ use MyAAC\Models\Guild;
 use MyAAC\Models\House;
 use MyAAC\Models\Pages;
 use MyAAC\Models\Player;
+use MyAAC\Models\ServerConfig;
 use MyAAC\News;
 use MyAAC\Plugins;
+use MyAAC\Twig\EnvironmentBridge as MyAAC_Twig_EnvironmentBridge;
 use MyAAC\Settings;
 use PHPMailer\PHPMailer\PHPMailer;
 
@@ -109,6 +111,10 @@ function getPlayerLink($name, $generate = true, bool $colored = false): string
 	$name = $player->getName();
 
 	$url = BASE_URL . (setting('core.friendly_urls') ? '' : 'index.php/') . 'characters/' . urlencode($name);
+	if (\MyAAC\MultiWorld::enabled()) {
+		// names repeat across worlds: the link names the world
+		$url .= '?world=' . (int)$player->getWorldId();
+	}
 
 	if ($colored) {
 		$name = '<span style="color: ' . ($player->isOnline() ? 'green' : 'red') . ';">' . $name . '</span>';
@@ -261,7 +267,7 @@ function generateRandomString($length, $lowCase = true, $upCase = false, $numeri
 
 	$ret = '';
 	for($i = 0; $i < $length; $i++)
-		$ret .= $characters[mt_rand(0, $characters_length)];
+		$ret .= $characters[random_int(0, $characters_length)];
 
     return $ret;
 }
@@ -512,6 +518,8 @@ function template_place_holder($type): string
 	if($type === 'head_start') {
 		$ret .= template_header();
 		if (isset($debugBar)) {
+			$debugBarRenderer->disableVendor('jquery');
+			$debugBarRenderer->setEnableJqueryNoConflict(false);
 			$ret .= $debugBarRenderer->renderHead();
 		}
 	}
@@ -550,11 +558,16 @@ function template_header($is_admin = false): string
 	global $title_full, $twig;
 	$charset = setting('core.charset') ?? 'utf-8';
 
+	$favicon = setting('core.meta_favicon') ?? '/images/favicon.png';
+
 	return $twig->render('templates.header.html.twig',
 		[
 			'charset' => $charset,
 			'title' => $title_full,
-			'is_admin' => $is_admin
+			'is_admin' => $is_admin,
+			'favicon' => $favicon,
+			'faviconType' => getImageMimeTypeByExtension($favicon),
+			'ogImageType' => getImageMimeTypeByExtension(setting('core.meta_og_image') ?? '/images/favicon.png'),
 		]
 	);
 }
@@ -570,13 +583,13 @@ function template_footer(): string
 		$footer[] = generateLink(ADMIN_URL, 'Admin Panel', true);
 	}
 
-	if(setting('core.visitors_counter')) {
+	if (setting('core.footer_visitors_counter')) {
 		global $visitors;
 		$amount = $visitors->getAmountVisitors();
 		$footer[] = 'Currently there ' . ($amount > 1 ? 'are' : 'is') . ' ' . $amount . ' visitor' . ($amount > 1 ? 's' : '') . '.';
 	}
 
-	if(setting('core.views_counter')) {
+	if (setting('core.footer_views_counter')) {
 		global $views_counter;
 		$footer[] = 'Page has been viewed ' . $views_counter . ' times.';
 	}
@@ -590,8 +603,9 @@ function template_footer(): string
 		$footer[] = '' . $settingFooter;
 	}
 
-	// please respect my work and help spreading the word, thanks!
-	$footer[] = base64_decode('UG93ZXJlZCBieSA8YSBocmVmPSJodHRwOi8vbXktYWFjLm9yZyIgdGFyZ2V0PSJfYmxhbmsiPk15QUFDLjwvYT4=');
+	if (setting('core.footer_powered_by')) {
+		$footer[] = 'Powered by <a href="https://my-aac.org" target="_blank">MyAAC</a>.';
+	}
 
 	global $hooks;
 	$hooks->triggerFilter(HOOK_FILTER_THEME_FOOTER, $footer);
@@ -872,6 +886,10 @@ function get_plugins($disabled = false): array
 function getWorldName($id)
 {
 	global $config;
+	if (\MyAAC\MultiWorld::exists($id)) {
+		return \MyAAC\MultiWorld::name($id);
+	}
+
 	if(isset($config['worlds'][$id]))
 		return $config['worlds'][$id];
 
@@ -990,7 +1008,7 @@ function _mail(string $to, string $subject, string $body, string $altBody = ''):
 function convert_bytes($size)
 {
 	$unit = array('b', 'kb', 'mb', 'gb', 'tb', 'pb');
-	return @round($size / pow(1024, ($i = floor(log($size, 1024)))), 2) . ' ' . $unit[$i];
+	return @round($size / pow(1024, ($i = floor(log($size, 1024)))), 2) . ' ' . $unit[(int)$i];
 }
 
 function log_append($file, $str, array $params = [])
@@ -1043,7 +1061,7 @@ function load_config_lua($filename)
 				if(!str_starts_with($key, '--')) {
 					$value = trim($tmp_exp[1]);
 					if(str_contains($value, '--')) {// found some deep comment
-						$value = preg_replace('/--.*$/i', '', $value);
+						$value = trim(preg_replace('/--.*$/i', '', $value));
 					}
 
 					if(is_numeric($value))
@@ -1059,9 +1077,12 @@ function load_config_lua($filename)
 					}
 					else
 					{
-						foreach($result as $tmp_key => $tmp_value) { // load values defined by other keys, like: dailyFragsToBlackSkull = dailyFragsToRedSkull
-							$value = str_replace($tmp_key, $tmp_value, $value);
-						}
+						// load values defined by other keys, like: dailyFragsToBlackSkull = dailyFragsToRedSkull
+						// or worldName = serverName. Whole identifiers only, and as PHP literals, so a
+						// string value stays a string and a key never replaces part of another one.
+						$value = preg_replace_callback('/\b[A-Za-z_][A-Za-z0-9_]*\b/', function ($match) use ($result) {
+							return array_key_exists($match[0], $result) ? var_export($result[$match[0]], true) : $match[0];
+						}, $value);
 
 						try {
 							$ret = eval("return $value;");
@@ -1171,7 +1192,7 @@ function getTopPlayers($limit = 5, $skill = 'level') {
 
 		return Player::query()
 			->select($columns)
-			->withOnlineStatus()
+			->withOnline()
 			->notDeleted()
 			->where('group_id', '<', setting('core.highscores_groups_hidden'))
 			->whereNotIn('id', setting('core.highscores_ids_hidden'))
@@ -1184,6 +1205,7 @@ function getTopPlayers($limit = 5, $skill = 'level') {
 				$row['online'] = $e->online_status;
 				$row['rank'] = $i + 1;
 				$row['outfit_url'] = $e->outfit_url;
+				$row['link'] = getPlayerLink($e->name, false);
 
 				unset($row['online_table']);
 
@@ -1323,7 +1345,6 @@ function clearCache()
 
 	deleteDirectory(CACHE . 'signatures', ['index.html'], true);
 	deleteDirectory(CACHE . 'twig', ['index.html'], true);
-	deleteDirectory(CACHE . 'plugins', ['index.html'], true);
 	deleteDirectory(CACHE, ['signatures', 'twig', 'plugins', 'index.html', 'persistent'], true);
 
 	global $hooks;
@@ -1390,6 +1411,9 @@ function getCustomPage($name, &$success): string
 			ob_end_clean();
 		}
 		else {
+			/**
+			 * @var MyAAC_Twig_EnvironmentBridge $twig
+			 **/
 			$content .= $twig->renderInline($page['body']);
 		}
 	}
@@ -1668,8 +1692,8 @@ function removeIfFirstSlash(&$text): void
 	}
 };
 
-function escapeHtml(string $html): string {
-	return htmlspecialchars($html, ENT_QUOTES, 'UTF-8');
+function escapeHtml(?string $html): string {
+	return htmlspecialchars($html ?? '', ENT_QUOTES, 'UTF-8');
 }
 
 function getGuildNameById($id)
@@ -1708,7 +1732,7 @@ function displayErrorBoxWithBackButton($errors, $action = null): void
 }
 
 function makeLinksClickable($text, $blank = true) {
-	return preg_replace('!(((f|ht)tp(s)?://)[-a-zA-Zа-яА-Я()0-9@:%_+.~#?&;//=]+)!i', '<a href="$1"' . (!$blank ?: ' target="_blank"') . '>$1</a>', $text);
+	return preg_replace('!(((f|ht)tp(s)?://)[-a-zA-Zа-яА-Я0-9@:%_+.~#?&;//=]+)!i', '<a href="$1"' . (!$blank ?: ' target="_blank"') . '>$1</a>', $text);
 }
 
 function isRequestMethod(string $method): bool {
@@ -1727,10 +1751,21 @@ function getAccountIdentityColumn(): string
 	return 'id';
 }
 
-function isCanary(): bool
+function hasLastDayPremiumEndColumn(): bool
 {
-	$vipSystemEnabled = configLua('vipSystemEnabled');
-	return isset($vipSystemEnabled);
+	global $db;
+
+	if (!$db->hasTable('server_config')) {
+		return false;
+	}
+
+	$serverConfig = ServerConfig::where('config', 'db_version')->first();
+	if (!$serverConfig || $serverConfig->value < 36) {
+		return false;
+	}
+
+	$dataPackDirectory = configLua('dataPackDirectory');
+	return isset($dataPackDirectory);
 }
 
 function getStatusUptimeReadable(int $uptime): string
@@ -1768,6 +1803,40 @@ function getStatusUptimeReadable(int $uptime): string
 	$min = floor($uptime / $fullMinute);
 
 	return "{$y}{$m}{$d}{$hours}h {$min}m";
+}
+
+function getImageMimeTypeByExtension(string $imagePath): ?string
+{
+	$extension = strtolower(pathinfo($imagePath, PATHINFO_EXTENSION));
+	return IMAGES_MIME_TYPES[$extension] ?? null;
+}
+
+function is_sub_dir(?string $path = NULL, string $parent_folder = BASE): bool|string
+{
+	//Get directory path minus last folder
+	$dir = dirname($path);
+	$folder = substr($path, strlen($dir));
+
+	//Check the base dir is valid
+	$dir = realpath($dir);
+
+	//Only allow valid filename characters
+	$folder = preg_replace('/[^a-z0-9\.\-_]/i', '', $folder);
+
+	//If this is a bad path or a bad end folder name
+	if( !$dir OR !$folder || $folder === '.') {
+		return false;
+	}
+
+	//Rebuild path
+	$path = $dir. '/' . $folder;
+
+	//If this path is higher than the parent folder
+	if( strcasecmp($path, $parent_folder) > 0 ) {
+		return $path;
+	}
+
+	return false;
 }
 
 // validator functions

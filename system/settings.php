@@ -110,6 +110,12 @@ return [
 			'desc' => 'Format: UA-XXXXXXX-X',
 			'default' => '',
 		],
+		'visitors_counter_ttl' => [
+			'name' => 'Visitors Counter TTL',
+			'type' => 'number',
+			'desc' => 'Time To Live for Visitors Counter. In other words - how long user will be marked as online. In Minutes',
+			'default' => 10,
+		],
 		[
 			'type' => 'section',
 			'title' => 'Template'
@@ -141,13 +147,37 @@ return [
 			'name' => 'Meta Description',
 			'type' => 'textarea',
 			'desc' => 'description of the site in ' . escapeHtml('<meta>'),
-			'default' => 'Tibia is a free massive multiplayer online role playing game (MMORPG).',
+			'default' => (config('lua')['serverName'] ?? 'OTServ') . ' is a free massive multiplayer online role playing game (MMORPG).',
 		],
 		'meta_keywords' => [
 			'name' => 'Meta Keywords',
 			'type' => 'textarea',
 			'desc' => 'keywords list separated by commas',
 			'default' => 'free online game, free multiplayer game, ots, open tibia server',
+		],
+		'meta_favicon' => [
+			'name' => 'Meta Favicon',
+			'type' => 'text',
+			'desc' => 'URL of the favicon used in the website',
+			'default' => '/images/favicon.png',
+		],
+		'meta_og_description' => [
+			'name' => 'Meta og:description',
+			'type' => 'textarea',
+			'desc' => 'Description used in Open Graph meta tags',
+			'default' => (config('lua')['serverName'] ?? 'OTServ') . ' is a free massive multiplayer online role playing game (MMORPG).',
+		],
+		'meta_og_image' => [
+			'name' => 'Meta og:image',
+			'type' => 'text',
+			'desc' => 'URL of the image used in Open Graph meta tags',
+			'default' => '/images/favicon.png',
+		],
+		'meta_og_image_dimensions' => [
+			'name' => 'Meta og:image Dimensions',
+			'type' => 'text',
+			'desc' => 'Dimensions of the image used in Open Graph meta tags (e.g., 1200x630)',
+			'default' => '64x64',
 		],
 		[
 			'type' => 'section',
@@ -162,18 +192,27 @@ return [
 		'footer_load_time' => [
 			'name' => 'Load Time',
 			'type' => 'boolean',
-			'desc' => 'Display load time of the page in the footer',
+			'desc' => 'Display load time of the page in the footer?',
 			'default' => true,
 		],
-		// do we really want this? I'm leaving it for consideration
-		/*
+		'footer_visitors_counter' => [
+			'name' => 'Visitors Counter',
+			'type' => 'boolean',
+			'desc' => 'Show visitors counter in the footer? It still will be shown in admin panel',
+			'default' => true,
+		],
+		'footer_views_counter' => [
+			'name' => 'Views Counter',
+			'type' => 'boolean',
+			'desc' => 'Show Views Counter in the footer? It still will be shown in admin panel',
+			'default' => true,
+		],
 		'footer_powered_by' => [
-			'name' => 'Display Powered by MyAAC',
+			'name' => 'Powered by MyAAC',
 			'type' => 'boolean',
 			'desc' => 'Do you want to show <i>Powered by MyAAC</i> slogan in the footer?',
 			'default' => true,
 		],
-		*/
 		/*'language' => [
 			'name' => 'Language',
 			'type' => 'options',
@@ -187,31 +226,6 @@ return [
 			'default' => false,
 			'desc' => 'default language (currently only English available)'
 		],*/
-		[
-			'type' => 'section',
-			'title' => 'Counters'
-		],
-		'visitors_counter' => [
-			'name' => 'Visitors Counter',
-			'type' => 'boolean',
-			'desc' => 'Enable Visitors Counter? It will show list of online members on the website in Admin Panel',
-			'default' => true,
-		],
-		'visitors_counter_ttl' => [
-			'name' => 'Visitors Counter TTL',
-			'type' => 'number',
-			'desc' => 'Time To Live for Visitors Counter. In other words - how long user will be marked as online. In Minutes',
-			'default' => 10,
-			'show_if' => [
-				'visitors_counter', '=', 'true'
-			]
-		],
-		'views_counter' => [
-			'name' => 'Views Counter',
-			'type' => 'boolean',
-			'desc' => 'Enable Views Counter? It will show how many times the website has been viewed by users',
-			'default' => true,
-		],
 		[
 			'type' => 'section',
 			'title' => 'Misc'
@@ -305,7 +319,9 @@ return [
 						}
 
 						$explode = explode('=', $town);
-						$ret[$explode[0]] = $explode[1];
+						if (count($explode) > 1) {
+							$ret[$explode[0]] = $explode[1];
+						}
 					}
 
 					return $ret;
@@ -520,9 +536,9 @@ https://my-aac.org',
 			'name' => 'Mail Signature (HTML)',
 			'type' => 'textarea',
 			'desc' => 'Signature that will be included at the end of every message sent.<br/><b>In HTML Format!</b>',
-			'default' => escapeHtml('<br/>
+			'default' => '<br/>
 Sent by MyAAC,<br/>
-<a href="https://my-aac.org">my-aac.org</a>'),
+<a href="https://my-aac.org">my-aac.org</a>',
 			'show_if' => [
 				'mail_enabled', '=', 'true'
 			]
@@ -554,7 +570,7 @@ Sent by MyAAC,<br/>
 			]
 		],
 		'smtp_port' => [
-			'name' => 'SMTP Host',
+			'name' => 'SMTP Port',
 			'type' => 'number',
 			'desc' => '25 (default) / 587 (tls - GMail, Microsoft Outlook)',
 			'default' => 25,
@@ -1491,7 +1507,9 @@ Sent by MyAAC,<br/>
 		'item_images_url' => [
 			'name' => 'Item Images URL',
 			'type' => 'text',
-			'desc' => 'Set to <strong>images/items</strong> if you host your own items in images folder',
+			'desc' => 'Set to <strong>images/items</strong> if you host your own items in images folder.' . PHP_EOL .
+				'For canary (item client ids) you can use: https://item-images.ots.me/latest_otbr/' . PHP_EOL .
+				'Generate your own at: https://item-images.ots.me/generator/',
 			'default' => 'https://item-images.ots.me/1092/',
 		],
 		'item_images_extension' => [

@@ -23,10 +23,10 @@
  * @copyright 2024 MyAAC
  * @link      https://my-aac.org
  */
-if (version_compare(phpversion(), '8.1', '<')) die('PHP version 8.1 or higher is required.');
+if (version_compare(phpversion(), '8.3', '<')) die('PHP version 8.3 or higher is required.');
 
 const MYAAC = true;
-const MYAAC_VERSION = '1.9.2-dev';
+const MYAAC_VERSION = '1.10.0';
 const DATABASE_VERSION = 47;
 const TABLE_PREFIX = 'myaac_';
 define('START_TIME', microtime(true));
@@ -89,6 +89,19 @@ const GUILD_IMAGES_DIR = 'images/guilds/';
 const EDITOR_IMAGES_DIR = 'images/editor/';
 const GALLERY_DIR = 'images/gallery/';
 
+// images mime types
+const IMAGES_MIME_TYPES = [
+	'apng' => 'image/apng',
+	'avif' => 'image/avif',
+	'bmp' => 'image/bmp',
+	'gif' => 'image/gif',
+	'ico' => 'image/x-icon',
+	'jpeg' => 'image/jpeg',
+	'jpg' => 'image/jpeg',
+	'png' => 'image/png',
+	'webp' => 'image/webp',
+];
+
 // menu categories
 const MENU_CATEGORY_NEWS = 1;
 const MENU_CATEGORY_ACCOUNT = 2;
@@ -122,23 +135,6 @@ if (file_exists(BASE . 'config.local.php')) {
 	require BASE . 'config.local.php';
 }
 
-if (!IS_CLI) {
-	@ini_set('session.use_strict_mode', 1);
-
-	if (@$config['session_samesite'] == 'None') {
-		$config['session_samesite'] = '';
-	}
-
-	session_set_cookie_params([
-		'httponly' => true,
-		'samesite' => $config['session_samesite'] ?? 'Lax',
-	]);
-
-	session_save_path(SESSIONS_DIR);
-
-	session_start();
-}
-
 require SYSTEM . 'base.php';
 define('BASE_DIR', $baseDir);
 
@@ -164,7 +160,7 @@ ini_set('log_errors', 1);
 if(isset($config['env']) && $config['env'] !== 'dev' && !defined('MYAAC_INSTALL')) {
 	ini_set('display_errors', 0);
 	ini_set('display_startup_errors', 0);
-	error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+	error_reporting(E_ALL & ~E_DEPRECATED);
 }
 else {
 	ini_set('html_errors', 0);
@@ -179,6 +175,23 @@ if (!is_file($autoloadFile)) {
 }
 
 require $autoloadFile;
+
+if (!IS_CLI) {
+	@ini_set('session.use_strict_mode', 1);
+
+	if (@$config['session_samesite'] == 'None') {
+		$config['session_samesite'] = '';
+	}
+
+	session_set_cookie_params([
+		'httponly' => true,
+		'samesite' => $config['session_samesite'] ?? 'Lax',
+	]);
+
+	session_save_path(SESSIONS_DIR);
+
+	session_start() || throw new RuntimeException('Failed to start the session.');
+}
 
 function isHttps(): bool
 {

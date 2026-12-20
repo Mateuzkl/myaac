@@ -233,7 +233,7 @@ class Settings implements \ArrayAccess
 					$checkbox($key, false, $value);
 				}
 
-				else if (in_array($setting['type'], ['text', 'number', 'float', 'double', 'email', 'password'])) {
+				else if (in_array($setting['type'], ['text', 'number', 'float', 'double', 'email', 'password', 'date', 'datetime-local', 'time'])) {
 					if (in_array($setting['type'], ['float', 'double'])) {
 						$setting['type'] = 'number';
 					}
@@ -340,17 +340,20 @@ class Settings implements \ArrayAccess
 								echo '<br/>';
 								echo '<strong>Default:</strong> ';
 
+								$out = '';
 								if ($setting['type'] === 'boolean') {
-									echo ($setting['default'] ? 'Yes' : 'No');
+									$out = ($setting['default'] ? 'Yes' : 'No');
 								}
 								else if (in_array($setting['type'], ['text', 'number', 'float', 'double', 'email', 'password', 'textarea'])) {
-									echo $setting['default'];
+									$out = $setting['default'];
 								}
 								else if ($setting['type'] === 'options') {
 									if (is_int($setting['default']) || !empty($setting['default'])) {
-										echo $setting['options'][$setting['default']];
+										$out = $setting['options'][$setting['default']];
 									}
 								}
+
+								echo escapeHtml($out);
 								?></div>
 						</td>
 					</tr>
@@ -493,7 +496,7 @@ class Settings implements \ArrayAccess
 
 				case 'double':
 				case 'float':
-					$ret['value'] = (double)($ret['value']);
+					$ret['value'] = (float)($ret['value']);
 					break;
 
 				default:
@@ -568,7 +571,7 @@ class Settings implements \ArrayAccess
 			$content .= ';' . PHP_EOL;
 		}
 
-		$success = @file_put_contents($filename, $content);
+		$success = file_put_contents($filename, $content);
 
 		// we saved new config.php, need to revalidate cache (only if opcache is enabled)
 		if ($success && function_exists('opcache_invalidate')) {

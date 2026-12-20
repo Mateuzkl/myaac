@@ -33,7 +33,11 @@ else if($order == 'vocation_asc' || $order == 'vocation_desc') {
 	$order = $promotion . 'vocation_' . (str_contains($order, 'asc') ? 'asc' : 'desc');
 }
 
-$cached = Cache::remember("online_$order", setting('core.online_cache_ttl') * 60, function() use($db, $promotion, $order) {
+$world = \MyAAC\MultiWorld::selected();
+$worldSql = $world !== null ? ' AND `players`.`world_id` = ' . $world : '';
+$showWorld = \MyAAC\MultiWorld::enabled() && $world === null;
+
+$cached = Cache::remember("online_{$order}_" . ($world ?? 'all'), setting('core.online_cache_ttl') * 60, function() use($db, $promotion, $order, $world, $worldSql, $showWorld) {
 	$orderExplode = explode('_', $order);
 	$orderSql = $orderExplode[0] . ' ' . $orderExplode[1];
 
@@ -59,7 +63,7 @@ $cached = Cache::remember("online_$order", setting('core.online_cache_ttl') * 60
 	}, setting('core.vocations'));
 
 	if($db->hasTable('players_online')) // tfs 1.0
-		$playersOnline = $db->query('SELECT `accounts`.`country`, `players`.`name`, `players`.`level`, `players`.`vocation`' . $outfit . ', `' . $skull_time . '` as `skulltime`, `' . $skull_type . '` as `skull` FROM `accounts`, `players`, `players_online` WHERE `players`.`id` = `players_online`.`player_id` AND `accounts`.`id` = `players`.`account_id`  ORDER BY ' . $orderSql);
+		$playersOnline = $db->query('SELECT `accounts`.`country`, `players`.`id`, `players`.`name`, `players`.`level`, `players`.`vocation`' . ($showWorld || $worldSql ? ', `players`.`world_id`' : '') . $outfit . ', `' . $skull_time . '` as `skulltime`, `' . $skull_type . '` as `skull` FROM `accounts`, `players`, `players_online` WHERE `players`.`id` = `players_online`.`player_id` AND `accounts`.`id` = `players`.`account_id`' . $worldSql . '  ORDER BY ' . $orderSql);
 	else
 		$playersOnline = $db->query('SELECT `accounts`.`country`, `players`.`name`, `players`.`level`, `players`.`vocation`' . $outfit . ', ' . $promotion . ' `' . $skull_time . '` as `skulltime`, `' . $skull_type . '` as `skull` FROM `accounts`, `players` WHERE `players`.`online` > 0 AND `accounts`.`id` = `players`.`account_id`  ORDER BY ' . $orderSql);
 
@@ -87,16 +91,19 @@ $cached = Cache::remember("online_$order", setting('core.online_cache_ttl') * 60
 		}
 
 		$players[] = array(
-			'name' => getPlayerLink($player['name']),
+			'name' => getPlayerLink(isset($player['world_id']) ? (int)$player['id'] : $player['name']),
+			'world' => $showWorld ? \MyAAC\MultiWorld::name($player['world_id']) : null,
 			'player' => $player,
 			'level' => $player['level'],
-			'vocation' => $settingVocations[$player['vocation']],
+			'vocation' => $settingVocations[$player['vocation']] ?? 'Unknown',
 			'skull' => $skull,
 			'country_image' => getFlagImage($player['country']),
 			'outfit' => setting('core.outfit_images_url') . '?id=' . $player['looktype'] . ($outfit_addons ? '&addons=' . $player['lookaddons'] : '') . '&head=' . $player['lookhead'] . '&body=' . $player['lookbody'] . '&legs=' . $player['looklegs'] . '&feet=' . $player['lookfeet'],
 		);
 
-		$vocations[($player['vocation'] > $settingVocationsAmount ? $player['vocation'] - $settingVocationsAmount : $player['vocation'])]++;
+		$generalVocationId = ($player['vocation'] > $settingVocationsAmount ? $player['vocation'] - $settingVocationsAmount : $player['vocation']);
+		$vocations[$generalVocationId] ?? $vocations[$generalVocationId] = 0;
+		$vocations[$generalVocationId]++;
 	}
 
 	$record = '';
@@ -109,10 +116,12 @@ $cached = Cache::remember("online_$order", setting('core.online_cache_ttl') * 60
 				$serverRecordQuery = ServerRecord::query();
 
 				if ($db->hasColumn('server_record', 'world_id')) {
-					$serverRecordQuery->where('world_id', configLua('worldId'));
+					$serverRecordQuery->where('world_id', $world ?? configLua('worldId'));
 				}
 
+				/** @var ServerRecord|null $result */
 				$result = $serverRecordQuery->orderByDesc('record')->first();
+
 				if ($result) {
 					$result = $result->toArray();
 				}
@@ -136,7 +145,12 @@ $cached = Cache::remember("online_$order", setting('core.online_cache_ttl') * 60
 	];
 });
 
+$twig->display('world.select.html.twig');
 $twig->display('online.html.twig', array(
+	'show_world' => $showWorld,
+	// the status is a global of index.php, not in this page's scope
+	'worlds_status' => isset($GLOBALS['status']['worlds']) && is_string($GLOBALS['status']['worlds'])
+		? (@unserialize($GLOBALS['status']['worlds'], ['allowed_classes' => false]) ?: []) : [],
 	'players' => $cached['players'],
 	'record' => $cached['record'],
 	'vocations' => $cached['vocations'],

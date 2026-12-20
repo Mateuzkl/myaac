@@ -1,5 +1,151 @@
 # Changelog
 
+## [1.10.0 - 20.12.2026]
+
+Mostly fixes to various bugs and also bump composer dependencies - PHP 8.3 is now required.
+
+This is the lowest version from PHP with security fixes, so I advice everyone to use it! Or even better - upgrade to 8.5/8.6 to be on the safe side.
+The PHP 8.3 receives security updates to the end of the next year.
+
+Release number **101**, wow!
+
+Compatible with PHP 8.3 - 8.5.
+
+### Added
+* Add 'link' attribute into getTopPlayers function (https://github.com/slawkens/myaac/commit/940c3687e0046d092c8e9a81aa0b02cb1b61bc12)
+
+### Fixed
+* Validator + Admin Accounts: Fix stored XSS via e-mail address and unescaped error messages (#410, #411)
+* Guilds: Validate and escape guild name in change_nick (#409), by Peter Wilfahrt (@p-w)
+* Config: Enhance database config with optional SQL host and port (#404), by @mattyx14
+* Config Lua: Trim value after comment removal in functions.php (#403), by @mattyx14
+* Settings: Fix double escape in mail signature html (https://github.com/slawkens/myaac/commit/4eb05314ee6bfd41920750881ddf2b06784f9ee6)
+* Hooks: Prevent duplicate execution/loading of hooks (https://github.com/slawkens/myaac/commit/b13bf4075f3709281a5aa06db6dfb1d2ed748cbc)
+* Monsters: Finding item id by name is now case-insensitive (https://github.com/slawkens/myaac/commit/271942fcb6537469c5e9ba5c3acd472d09ca790a)
+* Router: Fix 500 error when accessing page created through admin panel, with no access for it (https://github.com/slawkens/myaac/commit/8108e3c797eb5ee6539bcc913e0f673f98e3f20b)
+* Settings: Brackets are not part of the clickable links (https://github.com/slawkens/myaac/commit/5a61e970107590868535774b2a13c34ce024ca02)
+* Highscores - Add monk sample into highscores_ids_hidden (https://github.com/slawkens/myaac/commit/0d276983aca78cf45a007b9fd0f8140929ce8134)
+* Images Upload: Don't allow svg images, as it may contain javascript (https://github.com/slawkens/myaac/commit/2e423db7cc5d99c94465840a8b7764d72f733693)
+* curl_close is deprecated in php 8.5 (https://github.com/slawkens/myaac/commit/4ed76b88f9275a030a02a652531d5b0738a234fe)
+
+### Updated
+* all composer dependencies
+* phpmailer to from 6.x to 7.x
+* illuminate/database from 10.x to 12.x
+* guzzlehttp from 7.15 to 7.18
+
+## [1.9.7 - 28.10.2026]
+
+Especially adviced to upgrade are users who previously used v1.9.5 and v1.9.6, because an important bug fix for those versions has been introduced.
+
+Compatible with PHP 8.1 - 8.5.
+
+### Changed
+* Characters: Change old-styled button for house link (https://github.com/slawkens/myaac/commit/6d74b2fb304bf035f03f5ab78379e25659ed786e)
+* Houses: Support for old $_REQUEST['house'] param - so the old links still works (https://github.com/slawkens/myaac/commit/452653b59edf4621a7e4a07dfbac51e8c29f4fc3)
+
+### Fixed
+* Fix - Security - Admin Logs: Fix vulnerability of reading sensitive files (Thanks @gesior) (https://github.com/slawkens/myaac/commit/9636a5763faea2c74119a2477a4e0b01ba9a8b69)
+* Fix - Security - Admin Editor/Guilds: Fix issue with images upload (https://github.com/slawkens/myaac/commit/5f52c8ec004ac4ec879d007660dce161ee8743c0)
+* Fix - Security - Forum: Missing escape in moderator edit post page (#399) (Thanks @Yescrypt)
+* Fix - Security - Hooks: Don't pass the password as argument to login hooks (https://github.com/slawkens/myaac/commit/580fa47f5a97138031d5293492814adda115dd30)
+* Default Theme: Fix not working "Account lost?" button on create account page (https://github.com/slawkens/myaac/commit/54b5d8f8eb4d553bd2418aa19ba076e737e4a622)
+* Fix - Security - Functions: Use random_int in generateRandomString function (https://github.com/slawkens/myaac/commit/6861eb83b94cb032a4b23ff88a9b42b3dc85959a)
+* Fix: Deprecation warning in imagedestroy (php 8.5) (https://github.com/slawkens/myaac/commit/76729547e4e4262711f156c334642e68f8da7cd9)
+* Make migrations idempotent (https://github.com/slawkens/myaac/commit/470e5cd2050dd92e075b9d1b68d9345973f3d127)
+
+## [1.9.6 - 23.10.2026]
+
+Compatible with PHP 8.1 - 8.5.
+
+### Added
+* Commands: Add settings:migrate command (to migrate 0.8 config.php into settings) (https://github.com/slawkens/myaac/commit/8372c63a74945f942d00bcc75a31e2b916019c4a)
+
+### Changed
+* Validator: Better email verification method (https://github.com/slawkens/myaac/commit/f51d63b65c6b49a1274c3bbdd666a99fe00d98f0)
+
+### Fixed
+* Status: Fixed #394 status_port detection problems (https://github.com/slawkens/myaac/commit/8dd31ffa08dfdd64ae19ec5845080590ae97fb56)
+* DebugBar: Prevent debugbar jquery conflict #392 (https://github.com/slawkens/myaac/commit/1d6a746383cf64abdd6bec2456c24159e65226b3)
+* Validator: Fixed duplicate call of Validator::newCharacterName (https://github.com/slawkens/myaac/commit/4d737927b2e23701371bc13a8466f9a2c103ec35)
+* Images: New changelog type icons (https://github.com/slawkens/myaac/commit/31e66d09bea2324a8b5ad9f2f8def7bd9cbc1414)
+* PHP: Fixed deprecation warnings (https://github.com/slawkens/myaac/commit/64a3857109ee18be3d24246e0055ab5ff7010c0a, https://github.com/slawkens/myaac/commit/0d9b3f6894b722b964ba649563e3838a20dc3c5a)
+
+### Dependencies
+* (dev) Upgrade phpstan to v2 (https://github.com/slawkens/myaac/commit/c2be9640b619e75a6e5f96967249904ea93f9c69)
+
+## [1.9.5 - 23.09.2026]
+
+### Added
+* Admin Panel: New hook for dashboard: statistics, allows to customize the icons (https://github.com/slawkens/myaac/commit/1f4c439d047afe2b2826adcaae936ec908dcdd48)
+
+### Changed
+* Settings: Auto detect mime type for favicon and og:image (https://github.com/slawkens/myaac/commit/6f10c6a2ec50f91ec19012ce93c152e037627fc2)
+
+### Fixed
+* Settings: Improve "database manual" detection (https://github.com/slawkens/myaac/commit/7ea01d4955dc45b9c07a3a3bf1ba9f25ba801011)
+* Admin - Mailer: Fix sending images by paste (CTRL + V), the images were not correctly displayed (https://github.com/slawkens/myaac/commit/d4e8e26e4bc5e5f2cdd300a70fb781c5e303d019)
+* Server Status: Add missing return in the ServerStatus->getPlayers (https://github.com/slawkens/myaac/commit/7c46a9191dd1adf712d9b40f457c986af16d1848)
+* Install: Fix PHP warning in install (config.lua not exist) (https://github.com/slawkens/myaac/commit/2fe4c7be55cee72c31da74cd5eb3d6b933284fb8)
+* Admin - Pages: Display error message if page cannot be found (edit) (https://github.com/slawkens/myaac/commit/0a2b01c1b07a41adbcb8591352b8329e5625961e)
+
+## [1.9.4 - 10.09.2026]
+
+Compatible with PHP 8.1 - 8.5.
+
+### Added
+* Open Graph Tags (https://github.com/slawkens/myaac/commit/e5f5023f136b3ea363158934bd356243c23ba126)
+* Settings: Configurable favicon (https://github.com/slawkens/myaac/commit/f8b9e413a6940adcdb84d48b29b50f57db7a62b8, https://github.com/slawkens/myaac/commit/eea950730ec4c2b165b0b6101e9bd6aa86c430df)
+* Admin Visitors: Add "Hide Bots" checkbox (https://github.com/slawkens/myaac/commit/5ce7a9104852935ff4f0cc8f7d27d71042c16e7b, https://github.com/slawkens/myaac/commit/c4b7d867853b53c6c98f70c2ba4b018f4de75ca3)
+
+### Fixed
+* General: Throw exception if session cannot be started (https://github.com/slawkens/myaac/commit/0e05213cb42708925dfcc49de89a6cddf1b3306b)
+* Plugins: Fix upload when the plugin is disabled (https://github.com/slawkens/myaac/commit/c1885f594e5718ad97fa66aff1f1728559d3e78e)
+
+### Changed
+* Admin Dashboard: Make the statistics numbers clickable (https://github.com/slawkens/myaac/commit/dd856aeb3ff95ff7cfd785896665f18c9cd46159)
+* Visitors Counter: Use persistent cache (https://github.com/slawkens/myaac/commit/97857119a240ee7ac9ad53aa79a3a07894b44e4d)
+
+## [1.9.3 - 24.08.2026]
+
+### Added
+* Add show views and visitors counter in admin dashboard (https://github.com/slawkens/myaac/commit/58eae138b831a23e2549004600a4bb109cea639a)
+
+### Fixed
+* Accounts Editor: Prevent duplicate emails (https://github.com/slawkens/myaac/commit/9cc44c1e1ff9f9e8475bd1a4c11a3a594ee9db71)
+* Admin Menus: Fix submenus ordering (https://github.com/slawkens/myaac/commit/51d20bce9405dbb122f26d56edbf77dac2a0b561)
+* Account Manage: Fix wrong recovery key generate price showed (https://github.com/slawkens/myaac/commit/e3158ce8833ab1d7e9c5f45296b527660f3b2952)
+* Accounts Editor: Make player rename check case-insensitive (https://github.com/slawkens/myaac/commit/50861897b4a7ce18a67775bb09fd9c8aa3cb8017)
+
+### Changed
+* Make "Powered by MyAAC" configurable (https://github.com/slawkens/myaac/commit/4f5e466480f1a9165b6600040a69153377fbe4f5)
+* Make counters (visitors & views) always enabled, just configurable in footer (https://github.com/slawkens/myaac/commit/92a47f3b321ad81b5b3851d0348220cadcf36ee9)
+
+### Updates
+* Updated composer dependencies (https://github.com/slawkens/myaac/commit/e586fa8f92b5ff2438a4e9790ba2d8cb59b763b8)
+
+## [1.9.2 - 11.08.2026]
+
+### Added
+* Add option to clear nick in guild (By @MohamedRefaat) (https://github.com/slawkens/myaac/commit/a526b7e4363af53ea818c1f75b13a0c8c3248b72)
+* Add few disallowed things into robots.txt (Thanks @MohamedRefaat) (https://github.com/slawkens/myaac/commit/92f8a3c63b79ccfd16716f661fd49f08ed0ae376)
+
+### Fixed
+* Fixed canary premium time detection (https://github.com/slawkens/myaac/commit/cd0801ab8c6ae27141933e530f5fc1865f71ec85)
+* Admin - Mass Account Actions: Fix premdays & lastday updating for tfs 0.x (#382)
+* Admin - Mass Account Actions: Fix error when there are no accounts matched (https://github.com/slawkens/myaac/commit/e43d039541a0a55f46e80f08112f2579bc688f74)
+* Fix: Admin-to-RCE exploit chain (Thanks discord user - eddiexo) (https://github.com/slawkens/myaac/commit/a1ee2a41c01929978f4c87c2d2863a59fcb364e4, https://github.com/slawkens/myaac/commit/0fd3906c5b295d6984efb52c048f695e3f8c7c58)
+* Accounts editor: Fix email verification + password change (https://github.com/slawkens/myaac/commit/bafaf86d9ca424d28863d890a893dda37f7dc2ec)
+* Fix: Don't allow arbitrary PHP content to be uploaded as image (https://github.com/slawkens/myaac/commit/279ae0ba1c537cd6b659ffd9ac272f890c5eb5a1)
+* FAQ: Fix: Protect with csrf (https://github.com/slawkens/myaac/commit/141a6f33e2df729d81bfcac169c675284d3a0027)
+* Fix: XSS in account redirect link (https://github.com/slawkens/myaac/commit/1379f8d5403e17d895b14fa71920b74eca2047aa)
+
+### Changed
+* Allow webp and bmp as image type in editor & guild images (https://github.com/slawkens/myaac/commit/92a20ffc5e9b64c19d9d850eb021c7cfd983e92d, https://github.com/slawkens/myaac/commit/a1e9fb8d4b386cef8e86d9e6ba79160fd89314cd)
+
+### Internal
+* Deprecate get_browser_real_ip (https://github.com/slawkens/myaac/commit/0a0a8e73ac8d4d9563a8d697e43c890dfd287f0c)
+
 ## [1.9.1 - 10.06.2026]
 
 I found another security vulnerability, probably one of the last.
